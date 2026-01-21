@@ -12,7 +12,6 @@ A comprehensive smooth scrolling library that provides precise, jitter-free scro
 - 📐 **Post-Scroll Settlement** - Monitors and adjusts for dynamic content loading after scroll
 - 🔗 **URL Management** - Hash or query parameter based URL updates
 - ⏮️ **Browser Navigation** - Full support for back/forward buttons
-- 📚 **Library Integration** - Coordinates with height-modifying libraries (lazy loading, accordions, etc.)
 - 🎪 **Event System** - Custom events for lifecycle hooks
 - 🎛️ **Flexible Triggers** - Support for buttons, links, and select dropdowns
 - 🚫 **CSS Conflict Prevention** - Automatically handles CSS scroll-behavior conflicts
@@ -122,13 +121,6 @@ These options handle content that loads or expands after the initial scroll (laz
 | `postSettleMaxWait` | `number` | `1000` | Maximum time (ms) to wait for layout to settle |
 | `postSettleQuietWindow` | `number` | `150` | Time (ms) without changes to consider layout "settled" |
 | `postSettleInitialDelay` | `number` | `250` | Initial delay (ms) before monitoring layout changes |
-
-### Library Integration (Terra Framework)
-
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `heightModifyingLibraries` | `Array<string>` | `[]` | Names of libraries that modify page height |
-| `Manager` | `Object` | `null` | Reference to Terra library manager |
 
 ## Usage Examples
 
@@ -371,7 +363,11 @@ const anchor = new AnchorTo({
 
 ## Changelog
 
-### Version 0.0.5 (Latest)
+### Version 0.0.6 and 0.0.7
+- Minor tweaks and documentation updates.
+- Remove third party height-modifying library integration.
+
+### Version 0.0.5
 
 **New Features:**
 - ✨ Added micro-adjustment system for precise scroll positioning
