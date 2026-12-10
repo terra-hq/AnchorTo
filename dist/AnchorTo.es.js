@@ -47,17 +47,17 @@ class T {
     // ms
     disableCssSmoothDuringScroll: g = !0,
     // Post-scroll layout settlement adjustment
-    postSettleAdjust: w = !0,
-    postSettleMaxWait: f = 1e3,
+    postSettleAdjust: f = !0,
+    postSettleMaxWait: w = 1e3,
     // ms: maximum time listening for changes
-    postSettleQuietWindow: S = 150,
+    postSettleQuietWindow: _ = 150,
     // ms: quiet time to consider layout stable
-    postSettleInitialDelay: _ = 250,
+    postSettleInitialDelay: S = 250,
     // ms: small initial delay
     scroller: d = window
     // Window, element or selector to scroll
   }) {
-    this.DOM = { trigger: t, destination: e }, this.offset = typeof s == "function" ? s : () => s, this.url = n, this.speed = r, this.emitEvents = i, this.popstate = h, this.debug = o, this.onComplete = a, this.microAdjust = c, this.microAdjustThreshold = p, this.microAdjustDuration = m, this.disableCssSmoothDuringScroll = g, this.postSettleAdjust = w, this.postSettleMaxWait = f, this.postSettleQuietWindow = S, this.postSettleInitialDelay = _, this.scroller = typeof d == "string" ? document.querySelector(d) : d || window, this._tween = null, this._unlisten = null, this._onClick = (l) => this.handleClick(l), this._onChange = (l) => this.handleSelectChange(l), this._onPopstate = (l) => this.handlePopstate(l), this.init(), this.events(), this.debug && console.log("AnchorTo Initialized:", {
+    this.DOM = { trigger: t, destination: e }, this.offset = typeof s == "function" ? s : () => s, this.url = n, this.speed = r, this.emitEvents = i, this.popstate = h, this.debug = o, this.onComplete = a, this.microAdjust = c, this.microAdjustThreshold = p, this.microAdjustDuration = m, this.disableCssSmoothDuringScroll = g, this.postSettleAdjust = f, this.postSettleMaxWait = w, this.postSettleQuietWindow = _, this.postSettleInitialDelay = S, this.scroller = typeof d == "string" ? document.querySelector(d) : d || window, this._tween = null, this._unlisten = null, this._raf = null, this._onClick = (l) => this.handleClick(l), this._onChange = (l) => this.handleSelectChange(l), this._onPopstate = (l) => this.handlePopstate(l), this.init(), this.events(), this.debug && console.log("AnchorTo Initialized:", {
       trigger: this.DOM.trigger,
       destination: this.DOM.destination,
       offset: this.offset(this.DOM.destination, this.DOM.trigger),
@@ -173,7 +173,9 @@ class T {
    */
   _animateTo(t, e, s, n) {
     if (this._stop(), e <= 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      this.scroller.scrollTo({ top: t, behavior: "instant" }), s && s();
+      this._raf = requestAnimationFrame(() => {
+        this._raf = null, this.scroller.scrollTo({ top: t, behavior: "instant" }), s && s();
+      });
       return;
     }
     const r = (i) => {
@@ -190,7 +192,7 @@ class T {
   }
   /** @private Kill the running tween and its interrupt listeners */
   _stop() {
-    this._unlisten && this._unlisten(), this._unlisten = null, this._tween && this._tween.kill(), this._tween = null;
+    this._raf && cancelAnimationFrame(this._raf), this._raf = null, this._unlisten && this._unlisten(), this._unlisten = null, this._tween && this._tween.kill(), this._tween = null;
   }
   /** @private @returns {number} current scroll position of the scroller */
   _scrollY() {

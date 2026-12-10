@@ -366,6 +366,10 @@ const anchor = new AnchorTo({
 
 ## Changelog
 
+### Version 1.0.1
+- Reduced motion / `speed: 0`: the instant jump happens on the next frame, as 0.0.7 did. `AnchorToStart` fires before `AnchorToEnd` again, and the jump is no longer overridden by other click handlers that scroll smoothly (`scrollIntoView` with CSS `scroll-behavior: smooth`).
+- The scroll stops only on real user input (wheel, touch, scroll keys), not when the browser moves the scroll by itself while the page height changes.
+
 ### Version 1.0.0 (breaking)
 - Scroll animation now runs on [mugitu](https://mugitu.js.org) (`mugitu/scroll`). `gsap` is no longer a dependency; `mugitu` is.
 - Respects `prefers-reduced-motion: reduce`: scrolls instantly, no animation.

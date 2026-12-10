@@ -159,6 +159,7 @@ class AnchorTo {
         /** @type {Object|null} Running mugitu tween */
         this._tween = null;
         this._unlisten = null;
+        this._raf = null;
 
         this._onClick = (event) => this.handleClick(event);
         this._onChange = (event) => this.handleSelectChange(event);
@@ -330,8 +331,13 @@ class AnchorTo {
         this._stop(); // mugitu scrollTo runs with overwrite: false
 
         if (ms <= 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            this.scroller.scrollTo({ top: y, behavior: "instant" });
-            onComplete && onComplete();
+            // Next frame, like 0.0.7 did: AnchorToStart and the URL come first, and the jump
+            // lands after any other click handler that scrolls (e.g. a smooth scrollIntoView).
+            this._raf = requestAnimationFrame(() => {
+                this._raf = null;
+                this.scroller.scrollTo({ top: y, behavior: "instant" });
+                onComplete && onComplete();
+            });
             return;
         }
 
@@ -359,6 +365,8 @@ class AnchorTo {
 
     /** @private Kill the running tween and its interrupt listeners */
     _stop() {
+        if (this._raf) cancelAnimationFrame(this._raf);
+        this._raf = null;
         if (this._unlisten) this._unlisten();
         this._unlisten = null;
         if (this._tween) this._tween.kill();
