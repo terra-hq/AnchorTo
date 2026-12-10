@@ -1,4 +1,5 @@
 import { scrollTo as v } from "mugitu/scroll";
+const u = ["wheel", "touchstart", "keydown"], D = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
 class T {
   /**
    * Creates an instance of AnchorTo
@@ -32,31 +33,31 @@ class T {
     trigger: t,
     destination: e,
     offset: s = 0,
-    url: o = "hash",
-    speed: l = 1500,
-    emitEvents: h = !0,
-    popstate: r = !0,
-    debug: i = !1,
+    url: n = "hash",
+    speed: r = 1500,
+    emitEvents: i = !0,
+    popstate: h = !0,
+    debug: o = !1,
     onComplete: a = null,
     // New options (all backward compatible)
     microAdjust: c = !0,
-    microAdjustThreshold: u = 6,
+    microAdjustThreshold: p = 6,
     // px
-    microAdjustDuration: p = 150,
+    microAdjustDuration: m = 150,
     // ms
-    disableCssSmoothDuringScroll: m = !0,
+    disableCssSmoothDuringScroll: g = !0,
     // Post-scroll layout settlement adjustment
-    postSettleAdjust: g = !0,
+    postSettleAdjust: w = !0,
     postSettleMaxWait: f = 1e3,
     // ms: maximum time listening for changes
-    postSettleQuietWindow: w = 150,
+    postSettleQuietWindow: S = 150,
     // ms: quiet time to consider layout stable
-    postSettleInitialDelay: S = 250,
+    postSettleInitialDelay: _ = 250,
     // ms: small initial delay
     scroller: d = window
     // Window, element or selector to scroll
   }) {
-    this.DOM = { trigger: t, destination: e }, this.offset = typeof s == "function" ? s : () => s, this.url = o, this.speed = l, this.emitEvents = h, this.popstate = r, this.debug = i, this.onComplete = a, this.microAdjust = c, this.microAdjustThreshold = u, this.microAdjustDuration = p, this.disableCssSmoothDuringScroll = m, this.postSettleAdjust = g, this.postSettleMaxWait = f, this.postSettleQuietWindow = w, this.postSettleInitialDelay = S, this.scroller = typeof d == "string" ? document.querySelector(d) : d || window, this._tween = null, this._onClick = (n) => this.handleClick(n), this._onChange = (n) => this.handleSelectChange(n), this._onPopstate = (n) => this.handlePopstate(n), this.init(), this.events(), this.debug && console.log("AnchorTo Initialized:", {
+    this.DOM = { trigger: t, destination: e }, this.offset = typeof s == "function" ? s : () => s, this.url = n, this.speed = r, this.emitEvents = i, this.popstate = h, this.debug = o, this.onComplete = a, this.microAdjust = c, this.microAdjustThreshold = p, this.microAdjustDuration = m, this.disableCssSmoothDuringScroll = g, this.postSettleAdjust = w, this.postSettleMaxWait = f, this.postSettleQuietWindow = S, this.postSettleInitialDelay = _, this.scroller = typeof d == "string" ? document.querySelector(d) : d || window, this._tween = null, this._unlisten = null, this._onClick = (l) => this.handleClick(l), this._onChange = (l) => this.handleSelectChange(l), this._onPopstate = (l) => this.handlePopstate(l), this.init(), this.events(), this.debug && console.log("AnchorTo Initialized:", {
       trigger: this.DOM.trigger,
       destination: this.DOM.destination,
       offset: this.offset(this.DOM.destination, this.DOM.trigger),
@@ -170,23 +171,26 @@ class T {
    * Tween the scroll position to `y` (px). Instant if the user prefers reduced motion.
    * @private
    */
-  _animateTo(t, e, s, o) {
-    if (this._tween && this._tween.kill(), e <= 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  _animateTo(t, e, s, n) {
+    if (this._stop(), e <= 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       this.scroller.scrollTo({ top: t, behavior: "instant" }), s && s();
       return;
     }
-    this._tween = v(t, {
+    const r = (i) => {
+      i.type === "keydown" && !D.includes(i.key) || (this._stop(), n && n());
+    };
+    u.forEach((i) => window.addEventListener(i, r, { passive: !0 })), this._unlisten = () => u.forEach((i) => window.removeEventListener(i, r, { passive: !0 })), this._tween = v(t, {
       scroller: this.scroller,
       duration: e / 1e3,
       easing: "inOut2",
-      stopOnUser: !0,
-      onComplete: s,
-      on: {
-        stopped: () => {
-          this._tween = null, o && o();
-        }
+      onComplete: () => {
+        this._stop(), s && s();
       }
     });
+  }
+  /** @private Kill the running tween and its interrupt listeners */
+  _stop() {
+    this._unlisten && this._unlisten(), this._unlisten = null, this._tween && this._tween.kill(), this._tween = null;
   }
   /** @private @returns {number} current scroll position of the scroller */
   _scrollY() {
@@ -225,15 +229,15 @@ class T {
    */
   _postScrollSettleAdjust() {
     const t = performance.now();
-    let e = t, s, o;
-    const l = () => {
-      const i = document.getElementById(this.destinationSelector);
-      i && this._adjustIfDrifted(i);
+    let e = t, s, n;
+    const r = () => {
+      const o = document.getElementById(this.destinationSelector);
+      o && this._adjustIfDrifted(o);
+    }, i = () => {
+      s && s.disconnect(), n && clearTimeout(n);
     }, h = () => {
-      s && s.disconnect(), o && clearTimeout(o);
-    }, r = () => {
-      const i = performance.now(), a = i - t >= this.postSettleMaxWait, c = i - e >= this.postSettleQuietWindow;
-      a || c ? (h(), l()) : o = setTimeout(r, this.postSettleQuietWindow / 2);
+      const o = performance.now(), a = o - t >= this.postSettleMaxWait, c = o - e >= this.postSettleQuietWindow;
+      a || c ? (i(), r()) : n = setTimeout(h, this.postSettleQuietWindow / 2);
     };
     setTimeout(() => {
       if ("ResizeObserver" in window)
@@ -241,12 +245,12 @@ class T {
           e = performance.now();
         }), s.observe(document.body);
       else {
-        const i = () => {
-          e = performance.now(), performance.now() - t < this.postSettleMaxWait && setTimeout(i, 100);
+        const o = () => {
+          e = performance.now(), performance.now() - t < this.postSettleMaxWait && setTimeout(o, 100);
         };
-        i();
+        o();
       }
-      r();
+      h();
     }, this.postSettleInitialDelay);
   }
   /**
@@ -282,7 +286,7 @@ class T {
    * @returns {void}
    */
   destroy() {
-    this._tween && this._tween.kill(), this.DOM.trigger && (this.DOM.trigger.removeEventListener("click", this._onClick), this.DOM.trigger.removeEventListener("change", this._onChange)), window.removeEventListener("popstate", this._onPopstate);
+    this._stop(), this.DOM.trigger && (this.DOM.trigger.removeEventListener("click", this._onClick), this.DOM.trigger.removeEventListener("change", this._onChange)), window.removeEventListener("popstate", this._onPopstate);
   }
 }
 export {

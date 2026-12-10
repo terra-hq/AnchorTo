@@ -1,5 +1,8 @@
 import { scrollTo as mugituScrollTo } from "mugitu/scroll";
 
+const INTERRUPT_EVENTS = ["wheel", "touchstart", "keydown"];
+const SCROLL_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
+
 /**
  * @class AnchorTo
  * @description
@@ -155,6 +158,7 @@ class AnchorTo {
 
         /** @type {Object|null} Running mugitu tween */
         this._tween = null;
+        this._unlisten = null;
 
         this._onClick = (event) => this.handleClick(event);
         this._onChange = (event) => this.handleSelectChange(event);
@@ -323,7 +327,7 @@ class AnchorTo {
      * @private
      */
     _animateTo(y, ms, onComplete, onStopped) {
-        if (this._tween) this._tween.kill(); // mugitu scrollTo runs with overwrite: false
+        this._stop(); // mugitu scrollTo runs with overwrite: false
 
         if (ms <= 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             this.scroller.scrollTo({ top: y, behavior: "instant" });
@@ -331,19 +335,34 @@ class AnchorTo {
             return;
         }
 
+        // Stop only on real user input. Not mugitu's stopOnUser: it also stops when the browser
+        // moves the scroll by itself (scroll anchoring while images/sliders change the page height).
+        const interrupt = (event) => {
+            if (event.type === "keydown" && !SCROLL_KEYS.includes(event.key)) return;
+            this._stop();
+            onStopped && onStopped();
+        };
+        INTERRUPT_EVENTS.forEach((type) => window.addEventListener(type, interrupt, { passive: true }));
+        this._unlisten = () =>
+            INTERRUPT_EVENTS.forEach((type) => window.removeEventListener(type, interrupt, { passive: true }));
+
         this._tween = mugituScrollTo(y, {
             scroller: this.scroller,
             duration: ms / 1000,
             easing: "inOut2",
-            stopOnUser: true,
-            onComplete,
-            on: {
-                stopped: () => {
-                    this._tween = null;
-                    onStopped && onStopped();
-                },
+            onComplete: () => {
+                this._stop();
+                onComplete && onComplete();
             },
         });
+    }
+
+    /** @private Kill the running tween and its interrupt listeners */
+    _stop() {
+        if (this._unlisten) this._unlisten();
+        this._unlisten = null;
+        if (this._tween) this._tween.kill();
+        this._tween = null;
     }
 
     /** @private @returns {number} current scroll position of the scroller */
@@ -473,7 +492,7 @@ class AnchorTo {
      * @returns {void}
      */
     destroy() {
-        if (this._tween) this._tween.kill();
+        this._stop();
         if (this.DOM.trigger) {
             this.DOM.trigger.removeEventListener("click", this._onClick);
             this.DOM.trigger.removeEventListener("change", this._onChange);
