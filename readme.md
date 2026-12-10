@@ -7,7 +7,9 @@ A comprehensive smooth scrolling library that provides precise, jitter-free scro
 
 ## Features
 
-- 🎯 **Smooth Scroll Animations** - Customizable easing and speed control
+- 🎯 **Smooth Scroll Animations** - Powered by [mugitu](https://mugitu.js.org), on the window or any scroll container
+- ♿ **Reduced Motion** - Jumps instantly when `prefers-reduced-motion: reduce` is set
+- 🖱️ **Interruptible** - Stops as soon as the user scrolls (wheel, touch, keys)
 - 🔧 **Micro-Adjustments** - Automatic correction for browser rounding errors and layout shifts
 - 📐 **Post-Scroll Settlement** - Monitors and adjusts for dynamic content loading after scroll
 - 🔗 **URL Management** - Hash or query parameter based URL updates
@@ -92,6 +94,7 @@ const anchor = new AnchorTo({
 | `emitEvents` | `boolean` | `true` | Emit custom `AnchorToStart` and `AnchorToEnd` events |
 | `popstate` | `boolean` | `true` | Enable browser back/forward navigation support |
 | `debug` | `boolean` | `false` | Enable console debug logging |
+| `scroller` | `Window\|HTMLElement\|string` | `window` | What gets scrolled: the window or a scroll container (element or selector) |
 
 ### Callbacks
 
@@ -362,6 +365,14 @@ const anchor = new AnchorTo({
 - IE11 not supported (use polyfills if needed)
 
 ## Changelog
+
+### Version 1.0.0 (breaking)
+- Scroll animation now runs on [mugitu](https://mugitu.js.org) (`mugitu/scroll`). `gsap` is no longer a dependency; `mugitu` is.
+- Respects `prefers-reduced-motion: reduce`: scrolls instantly, no animation.
+- The scroll stops when the user scrolls (wheel, touch, keys). In that case `onComplete` and `AnchorToEnd` are not fired.
+- New `scroller` option to scroll a container instead of the window.
+- `destroy()` now really removes its listeners and stops a running scroll.
+- All existing options (`offset`, `speed`, `url`, micro-adjust, post-settle…) keep their names and defaults.
 
 ### Version 0.0.6 and 0.0.7
 - Minor tweaks and documentation updates.

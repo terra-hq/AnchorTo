@@ -19,10 +19,10 @@ export default defineConfig({
       outDir, 
       emptyOutDir: true, 
       rollupOptions: {
-        external: ['gsap'],
+        external: ['mugitu', 'mugitu/scroll'],
         output: {
           globals: {
-            gsap: 'gsap',
+            mugitu: 'mugitu', 'mugitu/scroll': 'mugitu',
           },
           name: 'AnchorTo',
         },

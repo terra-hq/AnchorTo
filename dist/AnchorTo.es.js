@@ -1,4 +1,5 @@
-class S {
+import { scrollTo as v } from "mugitu/scroll";
+class T {
   /**
    * Creates an instance of AnchorTo
    *
@@ -24,34 +25,38 @@ class S {
    * @param {number} [config.postSettleMaxWait=1000] - Maximum time in milliseconds to wait for layout to settle
    * @param {number} [config.postSettleQuietWindow=150] - Time in milliseconds without layout changes to consider layout "settled"
    * @param {number} [config.postSettleInitialDelay=250] - Initial delay in milliseconds before starting to monitor for layout changes
+   *
+   * @param {Window|HTMLElement|string} [config.scroller=window] - What gets scrolled: the window, or a scroll container (element or selector)
    */
   constructor({
     trigger: t,
     destination: e,
     offset: s = 0,
-    url: r = "hash",
-    speed: d = 1500,
-    emitEvents: l = !0,
-    popstate: h = !0,
+    url: o = "hash",
+    speed: l = 1500,
+    emitEvents: h = !0,
+    popstate: r = !0,
     debug: i = !1,
-    onComplete: n = null,
+    onComplete: a = null,
     // New options (all backward compatible)
-    microAdjust: a = !0,
+    microAdjust: c = !0,
     microAdjustThreshold: u = 6,
     // px
-    microAdjustDuration: o = 150,
+    microAdjustDuration: p = 150,
     // ms
-    disableCssSmoothDuringScroll: c = !0,
+    disableCssSmoothDuringScroll: m = !0,
     // Post-scroll layout settlement adjustment
-    postSettleAdjust: m = !0,
-    postSettleMaxWait: p = 1e3,
+    postSettleAdjust: g = !0,
+    postSettleMaxWait: f = 1e3,
     // ms: maximum time listening for changes
-    postSettleQuietWindow: g = 150,
+    postSettleQuietWindow: w = 150,
     // ms: quiet time to consider layout stable
-    postSettleInitialDelay: f = 250
+    postSettleInitialDelay: S = 250,
     // ms: small initial delay
+    scroller: d = window
+    // Window, element or selector to scroll
   }) {
-    this.DOM = { trigger: t, destination: e }, this.offset = typeof s == "function" ? s : () => s, this.url = r, this.speed = d, this.emitEvents = l, this.popstate = h, this.debug = i, this.onComplete = n, this.microAdjust = a, this.microAdjustThreshold = u, this.microAdjustDuration = o, this.disableCssSmoothDuringScroll = c, this.postSettleAdjust = m, this.postSettleMaxWait = p, this.postSettleQuietWindow = g, this.postSettleInitialDelay = f, this.init(), this.events(), this.debug && console.log("AnchorTo Initialized:", {
+    this.DOM = { trigger: t, destination: e }, this.offset = typeof s == "function" ? s : () => s, this.url = o, this.speed = l, this.emitEvents = h, this.popstate = r, this.debug = i, this.onComplete = a, this.microAdjust = c, this.microAdjustThreshold = u, this.microAdjustDuration = p, this.disableCssSmoothDuringScroll = m, this.postSettleAdjust = g, this.postSettleMaxWait = f, this.postSettleQuietWindow = w, this.postSettleInitialDelay = S, this.scroller = typeof d == "string" ? document.querySelector(d) : d || window, this._tween = null, this._onClick = (n) => this.handleClick(n), this._onChange = (n) => this.handleSelectChange(n), this._onPopstate = (n) => this.handlePopstate(n), this.init(), this.events(), this.debug && console.log("AnchorTo Initialized:", {
       trigger: this.DOM.trigger,
       destination: this.DOM.destination,
       offset: this.offset(this.DOM.destination, this.DOM.trigger),
@@ -78,7 +83,7 @@ class S {
    * @returns {void}
    */
   events() {
-    this.DOM.trigger && (this.DOM.trigger.tagName === "SELECT" ? this.DOM.trigger.addEventListener("change", (t) => this.handleSelectChange(t)) : this.DOM.trigger.addEventListener("click", (t) => this.handleClick(t))), this.popstate && window.addEventListener("popstate", (t) => this.handlePopstate(t));
+    this.DOM.trigger && (this.DOM.trigger.tagName === "SELECT" ? this.DOM.trigger.addEventListener("change", this._onChange) : this.DOM.trigger.addEventListener("click", this._onClick)), this.popstate && window.addEventListener("popstate", this._onPopstate);
   }
   /**
    * Core scroll handler that orchestrates the entire scroll process
@@ -142,38 +147,60 @@ class S {
     e && this.scrollTo(e);
   }
   /**
-   * Perform smooth scroll animation to target element
+   * Scroll the window (or `scroller`) to an element with a mugitu tween.
    *
-   * Features:
-   * - Uses requestAnimationFrame for smooth 60fps animation
-   * - Applies easing function for natural motion
-   * - Optionally disables CSS scroll-behavior during animation
-   * - Performs micro-adjustment after main animation
-   * - Monitors for post-scroll layout changes
-   * - Emits lifecycle events
+   * - prefers-reduced-motion: reduce -> jumps instantly, no animation
+   * - The tween stops if the user scrolls meanwhile (wheel, touch, keys)
+   * - Micro-adjusts and watches for late layout changes after landing
    *
    * @param {HTMLElement} element - The target element to scroll to
    * @returns {void}
    */
   scrollTo(t) {
     if (!t) return;
-    const e = window.pageYOffset, s = t.getBoundingClientRect().top + window.pageYOffset - this.offset(t, this.DOM.trigger), r = s - e, d = this.speed;
-    let l = null;
-    const h = this.disableCssSmoothDuringScroll ? this._temporarilyDisableCssSmoothScroll() : () => {
-    }, i = (n) => {
-      l || (l = n);
-      const a = n - l, u = this.ease(a, e, r, d);
-      if (window.scrollTo(0, u), a < d)
-        requestAnimationFrame(i);
-      else {
-        if (window.scrollTo(0, s), this.microAdjust) {
-          const o = window.pageYOffset, c = s - o;
-          Math.abs(c) > this.microAdjustThreshold && this._smoothMicroAdjust(s, this.microAdjustDuration);
-        }
-        this.emitEvents && this.emitEvent("AnchorToEnd"), h(), typeof this.onComplete == "function" && this.onComplete(), this.postSettleAdjust && this.destinationSelector && this._postScrollSettleAdjust();
-      }
+    const e = this.disableCssSmoothDuringScroll ? this._temporarilyDisableCssSmoothScroll() : () => {
+    }, s = () => {
+      this._tween = null, this.microAdjust && this._adjustIfDrifted(t), this.emitEvents && this.emitEvent("AnchorToEnd"), e(), typeof this.onComplete == "function" && this.onComplete(), this.postSettleAdjust && this.destinationSelector && this._postScrollSettleAdjust();
     };
-    requestAnimationFrame(i);
+    this._animateTo(this._targetY(t), this.speed, s, () => {
+      e(), this.debug && console.log("AnchorTo: interrupted by user scroll");
+    });
+  }
+  /**
+   * Tween the scroll position to `y` (px). Instant if the user prefers reduced motion.
+   * @private
+   */
+  _animateTo(t, e, s, o) {
+    if (this._tween && this._tween.kill(), e <= 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      this.scroller.scrollTo({ top: t, behavior: "instant" }), s && s();
+      return;
+    }
+    this._tween = v(t, {
+      scroller: this.scroller,
+      duration: e / 1e3,
+      easing: "inOut2",
+      stopOnUser: !0,
+      onComplete: s,
+      on: {
+        stopped: () => {
+          this._tween = null, o && o();
+        }
+      }
+    });
+  }
+  /** @private @returns {number} current scroll position of the scroller */
+  _scrollY() {
+    return this.scroller === window ? window.scrollY : this.scroller.scrollTop;
+  }
+  /** @private @returns {number} scroll position that puts `el` at `offset` px from the scroller's top */
+  _targetY(t) {
+    const e = this.scroller === window ? 0 : this.scroller.getBoundingClientRect().top + this.scroller.clientTop;
+    return this._scrollY() + t.getBoundingClientRect().top - e - this.offset(t, this.DOM.trigger);
+  }
+  /** @private Re-aim if the element drifted more than microAdjustThreshold px */
+  _adjustIfDrifted(t) {
+    const e = this._targetY(t);
+    Math.abs(e - this._scrollY()) > this.microAdjustThreshold && this._animateTo(e, this.microAdjustDuration);
   }
   /**
    * Monitor and adjust scroll position after layout has settled
@@ -198,17 +225,15 @@ class S {
    */
   _postScrollSettleAdjust() {
     const t = performance.now();
-    let e = t, s, r;
-    const d = () => {
+    let e = t, s, o;
+    const l = () => {
       const i = document.getElementById(this.destinationSelector);
-      if (!i) return;
-      const n = window.pageYOffset + i.getBoundingClientRect().top - this.offset(i, this.DOM.trigger), a = n - window.pageYOffset;
-      Math.abs(a) > this.microAdjustThreshold && this._smoothMicroAdjust(n, this.microAdjustDuration);
-    }, l = () => {
-      s && s.disconnect(), r && clearTimeout(r);
+      i && this._adjustIfDrifted(i);
     }, h = () => {
-      const i = performance.now(), n = i - t >= this.postSettleMaxWait, a = i - e >= this.postSettleQuietWindow;
-      n || a ? (l(), d()) : r = setTimeout(h, this.postSettleQuietWindow / 2);
+      s && s.disconnect(), o && clearTimeout(o);
+    }, r = () => {
+      const i = performance.now(), a = i - t >= this.postSettleMaxWait, c = i - e >= this.postSettleQuietWindow;
+      a || c ? (h(), l()) : o = setTimeout(r, this.postSettleQuietWindow / 2);
     };
     setTimeout(() => {
       if ("ResizeObserver" in window)
@@ -221,21 +246,8 @@ class S {
         };
         i();
       }
-      h();
+      r();
     }, this.postSettleInitialDelay);
-  }
-  /**
-   * Easing function for smooth scroll animation
-   * Uses ease-in-out quad easing for natural-feeling motion
-   *
-   * @param {number} t - Current time/elapsed time
-   * @param {number} b - Beginning value
-   * @param {number} c - Change in value (distance)
-   * @param {number} d - Duration
-   * @returns {number} Calculated position at time t
-   */
-  ease(t, e, s, r) {
-    return t /= r / 2, t < 1 ? s / 2 * t * t + e : (t--, -s / 2 * (t * (t - 2) - 1) + e);
   }
   /**
    * Emit a custom event from the trigger element
@@ -246,30 +258,6 @@ class S {
   emitEvent(t) {
     const e = new CustomEvent(t, { detail: { element: this.DOM.trigger } });
     this.DOM.trigger.dispatchEvent(e);
-  }
-  /**
-   * Perform a smooth micro-adjustment to correct small scroll position errors
-   *
-   * Used to fix:
-   * - Browser sub-pixel rounding errors
-   * - Small layout shifts after main scroll animation
-   * - Position drift due to lazy-loaded content
-   *
-   * @private
-   * @param {number} targetY - Target scroll position in pixels
-   * @param {number} [duration=150] - Animation duration in milliseconds
-   * @returns {void}
-   */
-  _smoothMicroAdjust(t, e = 150) {
-    const s = document.documentElement, r = document.body, d = Math.max(0, (s.scrollHeight || r.scrollHeight) - window.innerHeight), l = window.pageYOffset, h = Math.min(d, Math.max(0, t)), i = h - l;
-    if (Math.abs(i) < 1) return;
-    let n = null;
-    const a = (o, c, m, p) => (o /= p / 2, o < 1 ? m / 2 * o * o + c : (o--, -m / 2 * (o * (o - 2) - 1) + c)), u = (o) => {
-      n == null && (n = o);
-      const c = o - n, m = a(c, l, i, e);
-      window.scrollTo(0, m), c < e ? requestAnimationFrame(u) : window.scrollTo(0, h);
-    };
-    requestAnimationFrame(u);
   }
   /**
    * Temporarily disable CSS scroll-behavior: smooth
@@ -294,9 +282,9 @@ class S {
    * @returns {void}
    */
   destroy() {
-    this.DOM.trigger && this.DOM.trigger.removeEventListener("click", (t) => this.handleClick(t)), this.popstate && window.removeEventListener("popstate", (t) => this.handlePopstate(t));
+    this._tween && this._tween.kill(), this.DOM.trigger && (this.DOM.trigger.removeEventListener("click", this._onClick), this.DOM.trigger.removeEventListener("change", this._onChange)), window.removeEventListener("popstate", this._onPopstate);
   }
 }
 export {
-  S as default
+  T as default
 };
